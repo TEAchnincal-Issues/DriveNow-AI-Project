@@ -53,7 +53,8 @@ Two machine-learning models built on the DriveNow vehicle rental data:
 The model is trained on user–vehicle pairs, not on vehicles alone. For each user and each month they booked:
 
 - the vehicle they booked → `Label = 1`
-- 5 random vehicles they did not book → `Label = 0`
+- 5 random vehicles they did not book and that were available at that time → `Label = 0`
+- a vehicle that had an overlapping booking in that period is excluded, because it was not available
 
 `User_Pref_Type` and `User_Avg_Price` are computed from that user's bookings **before** that month only, so there is no leakage.
 
@@ -89,6 +90,8 @@ A user with no previous bookings is not dropped. Their rows use:
 
 So the model can still recommend for a brand-new user.
 
+`Price_Ratio` needs a guard: if `User_Avg_Price` is 0, do not divide. Use 1.0 instead. `Unknown` is a normal category and is one-hot encoded like the rest.
+
 ### Split — by time, not at random
 
 The pairs are ordered by month:
@@ -98,6 +101,8 @@ The pairs are ordered by month:
 
 The model learns from the past and is tested on the future, which is how the system is actually used. (Model 1 has no date column, so it keeps a random 0.2 split.)
 
+Every user feature (`User_Prior_Bookings`, `User_Pref_Type`, `User_Avg_Price`) is computed from bookings **before** that month only. Nothing from the test period is used to build the training data.
+
 - Features: `Vehicle_Type`, `Brand`, `Price_Per_Day`, `Month`, `User_Prior_Bookings`, `User_Avg_Price`, `Type_Match`, `Price_Ratio`
 - Target: `Label`
 - Models compared: Logistic Regression and Random Forest Classifier
@@ -106,7 +111,14 @@ The model learns from the past and is tested on the future, which is how the sys
 ### Metrics for the recommender
 
 - `accuracy`, `precision`, `recall`, `f1`
-- `precision@3` and `recall@3`: for each user in the test set, rank the vehicles by predicted probability, take the top 3, and check how many of them the user actually booked. This measures the recommendation as the user really sees it.
+- `precision@3` and `recall@3`: computed **per user**, then averaged over all test users (never on all users at once):
+  1. rank the vehicles by predicted probability for that user
+  2. take the top 3
+  3. compare them with the vehicles that user actually booked in the test period
+  4. `precision@3` = how many of the top 3 were booked, `recall@3` = how many of the user's real bookings appear in the top 3
+  5. average both over all test users
+
+This measures the recommendation as the user really sees it.
 
 ## 5. Folders
 
@@ -117,7 +129,14 @@ The model learns from the past and is tested on the future, which is how the sys
 | `02_prepare` | `price_train.csv`, `price_test.csv`, `rec_train.csv`, `rec_test.csv` |
 | `03_price_lr` | Linear Regression script and its outputs |
 | `04_rec_log` | Logistic Regression script and its outputs |
-| `05_random_forest` | Random Forest script and its outputs |
-| `06_charts_report` | charts and the final report |
+| `05_random_forest` | Random Forest script, `price_rf_importance.csv` and `rec_rf_importance.csv` |
+| `06_charts_report` | charts (price + recommendation evaluation) and the final report |
+
+## 6. Order of work
+
+1. `data` → `01_data` (build `rec_pairs.csv`)
+2. `02_prepare` (build the four split files)
+3. `03_price_lr`, `04_rec_log`, `05_random_forest` (can run in parallel, all read from `02_prepare`)
+4. `06_charts_report` (reads the outputs of 3, 4 and 5)
 
 
