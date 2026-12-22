@@ -1,15 +1,18 @@
 # DriveNow AI Project
 
 Team: TEAchnincal Issues
+Course: Artificial Intelligence — practical project
 
-## Goal
-Two models on the rental data:
-- **Model 1: Price prediction (regression)** — predict `Price_Per_Day`.
-- **Model 2: Vehicle recommendation (classification)** — predict whether a user will book a given vehicle.
+## 1. What the project does
 
-## Data files
+Two machine-learning models built on the DriveNow vehicle rental data:
 
-`data/vehicles.csv` — one row per vehicle
+- **Model 1 — Price prediction (regression):** predict a vehicle's `Price_Per_Day`.
+- **Model 2 — Vehicle recommendation (classification):** predict whether a given user will book a given vehicle, so the app can rank vehicles and suggest the best ones for that user.
+
+## 2. Data files
+
+### `data/vehicles.csv` — one row per vehicle
 
 | Column | Meaning |
 |---|---|
@@ -20,11 +23,11 @@ Two models on the rental data:
 | `Colour` | colour |
 | `Year` | model year |
 | `Booking_Count` | how many bookings this vehicle has |
-| `Month` | month of its last booking (1-12) |
-| `Price_Per_Day` | target for Model 1 |
+| `Month` | month of its last booking (1–12) |
+| `Price_Per_Day` | price per day — target of Model 1 |
 | `Owner_ID` | the owner |
 
-`data/bookings.csv` — one row per booking
+### `data/bookings.csv` — one row per booking
 
 | Column | Meaning |
 |---|---|
@@ -36,27 +39,24 @@ Two models on the rental data:
 | `Booking_Status` | Approved |
 | `Total_Price` | total price of the booking |
 
-## Folders
+## 3. Model 1 — Price prediction
 
-| Folder | Contents |
-|---|---|
-| `01_data` | raw data + `rec_pairs.csv` |
-| `02_prepare` | train/test splits for both models |
-| `03_price_lr` | Linear Regression (price) |
-| `04_book_log` | Logistic Regression (recommender) |
-| `05_random_forest` | Random Forest for both models |
-| `06_charts_report` | charts, metrics table, final report |
-| `data` | `vehicles.csv`, `bookings.csv` |
-
-## Model 1 — Price prediction
-- Features: `Vehicle_Type`, `Brand`, `Model`, `Colour`, `Year`, `Booking_Count`, `Month`
+- Features: `Vehicle_Type`, `Year`, `Booking_Count`, `Month`
 - Target: `Price_Per_Day`
 - Split: 0.2 test, `random_state = 42`
+- Models compared: Linear Regression and Random Forest Regressor
+- Outputs: `price_lr_pred.csv` + `price_lr_metrics.json` (mae, rmse, r2), and `price_rf_pred.csv` + `price_rf_metrics.json` (mae, rmse, r2)
 
-## Model 2 — Vehicle recommendation
-For each user and each month they booked, take the vehicle they booked as `Label = 1`, and 5 random vehicles they did not book as `Label = 0`.
+## 4. Model 2 — Vehicle recommendation
 
-`01_data/rec_pairs.csv` columns:
+The model is trained on user–vehicle pairs, not on vehicles alone. For each user and each month they booked:
+
+- the vehicle they booked → `Label = 1`
+- 5 random vehicles they did not book → `Label = 0`
+
+`User_Pref_Type` and `User_Avg_Price` are computed from that user's bookings **before** that month only, so there is no leakage.
+
+### `01_data/rec_pairs.csv` — the 12 columns
 
 | Column | Meaning |
 |---|---|
@@ -75,43 +75,21 @@ For each user and each month they booked, take the vehicle they booked as `Label
 
 `User_Pref_Type`, `User_Avg_Price`, `Type_Match` and `Price_Ratio` are required. Without them the model cannot learn and precision drops to chance level.
 
-Split: 0.2 test, stratified on `Label`.
+- Features: `Vehicle_Type`, `Brand`, `Price_Per_Day`, `Month`, `User_Prior_Bookings`, `User_Avg_Price`, `Type_Match`, `Price_Ratio`
+- Target: `Label`
+- Split: 0.2 test, stratified on `Label`, `random_state = 42`
+- Models compared: Logistic Regression and Random Forest Classifier
+- Outputs: `rec_log_pred.csv` + `rec_log_metrics.json` (accuracy, precision, recall, f1), and `rec_rf_pred.csv` + `rec_rf_metrics.json`
 
-## Tasks 
-### 1. `01_data` — the data
-Nobody else makes the data. This person produces it and nothing runs before it is in the repo.
+## 5. Folders
 
-- Output: `data/vehicles.csv` (one row per vehicle), `data/bookings.csv` (one row per booking), `01_data/rec_pairs.csv`
-- `rec_pairs.csv` rule: for each user and each month they booked, the vehicle they booked is `Label = 1`, plus 5 random vehicles they did not book as `Label = 0`
-- `User_Pref_Type` and `User_Avg_Price` are computed from that user's bookings **before** that month only (no leakage)
-- The 12 columns are the table above, in that order
-
-### 2. `02_prepare` — the splits
-- Input: `data/vehicles.csv`, `01_data/rec_pairs.csv`
-- Output: `price_train.csv`, `price_test.csv` (random, test 0.2, `random_state=42`) and `rec_train.csv`, `rec_test.csv` (stratified on `Label`, test 0.2, `random_state=42`)
-- Nothing else changes the data; everyone else reads these four files
-
-### 3. `03_price_lr` — Linear Regression
-- Input: `02_prepare/price_train.csv`, `02_prepare/price_test.csv`
-- Columns used: `Vehicle_Type`, `Year`, `Booking_Count`, `Month` → target `Price_Per_Day`
-- Model: `LinearRegression`
-- Output: `price_lr_pred.csv` (`y_test`, `y_pred`), `price_lr_metrics.json` (`mae`, `rmse`, `r2`)
-
-### 4. `04_book_log` — Logistic Regression
-- Input: `02_prepare/rec_train.csv`, `02_prepare/rec_test.csv`
-- Columns used: `Vehicle_Type`, `Brand`, `Price_Per_Day`, `Month`, `User_Prior_Bookings`, `User_Avg_Price`, `Type_Match`, `Price_Ratio` → target `Label`
-- Model: `LogisticRegression(class_weight='balanced')`
-- Output: `rec_log_pred.csv` (`y_test`, `y_pred`, `y_proba`), `rec_log_metrics.json` (`accuracy`, `precision`, `recall`, `f1`)
-
-### 5. `05_random_forest` — Random Forest for both models
-- Input: the same four split files as tasks 3 and 4
-- Model: `RandomForest(n_estimators=200, random_state=42)`
-- Output: `price_rf_pred.csv`, `price_rf_metrics.json`, `rec_rf_pred.csv`, `rec_rf_metrics.json`, `rf_importance.csv` (`feature`, `importance`)
-
-### 6. `06_charts_report` — charts and report
-- Input: the output files of tasks 3, 4 and 5
-- Output: price distribution, actual vs predicted, feature importance, confusion matrix, and the final report
-
-Text columns (`Vehicle_Type`, `Brand`) must be one-hot encoded with `pd.get_dummies`, fit on the training set only, and the test set reindexed to the same columns.
-
+| Folder | What it holds |
+|---|---|
+| `data` | `vehicles.csv`, `bookings.csv` |
+| `01_data` | `rec_pairs.csv` |
+| `02_prepare` | `price_train.csv`, `price_test.csv`, `rec_train.csv`, `rec_test.csv` |
+| `03_price_lr` | Linear Regression script and its outputs |
+| `04_book_log` | Logistic Regression script and its outputs |
+| `05_random_forest` | Random Forest script and its outputs |
+| `06_charts_report` | charts and the final report |
 
