@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
 
 BASE_DIR=Path(__file__).resolve().parent
 DATA_DIR=BASE_DIR.parent/"02_prepare"
@@ -17,12 +20,14 @@ features=["Vehicle_Type","Year","Booking_Count","Month"]
 target="Price_Per_Day"
 # y=b0+b1x1+b2x2+b3x3+b4x4
 
+preprocessor=ColumnTransformer(transformers=[ ("categorical", OneHotEncoder(handle_unknown="ignore"),["Vehicle_Type"])])
+
 X_train=train_data[features]
 y_train=train_data[target]
 X_test=test_data[features]
 y_test=test_data[target]
 
-model=LinearRegression()
+model=Pipeline(steps=[("preprocessing", preprocessor),("regression", LinearRegression())])
 model.fit(X_train,y_train)
 y_pred=model.predict(X_test)
 
