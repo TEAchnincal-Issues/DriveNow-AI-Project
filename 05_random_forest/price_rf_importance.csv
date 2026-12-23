@@ -1,0 +1,7 @@
+feature,importance
+Vehicle_Type_Car,0.8557
+Booking_Count,0.0409
+Year,0.0382
+Month,0.0303
+Vehicle_Type_Motorcycle,0.0183
+Vehicle_Type_Bicycle,0.0166
