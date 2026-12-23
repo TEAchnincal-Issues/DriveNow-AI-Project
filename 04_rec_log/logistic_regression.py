@@ -16,7 +16,7 @@ TEST_PATH = DATA_DIR / "rec_test.csv"
 train_data = pd.read_csv(TRAIN_PATH)
 test_data = pd.read_csv(TEST_PATH)
 
-categorical_features = ["Vehicle_Type", "Brand", "User_Pref_Type"]
+categorical_features = ["Vehicle_Type", "Brand"]
 numeric_features = [
     "Price_Per_Day",
     "Month",
@@ -43,7 +43,7 @@ y_test = test_data[target]
 model = Pipeline(
     steps=[
         ("preprocessing", preprocessor),
-        ("classifier", LogisticRegression(max_iter=1000, class_weight={0: 1, 1: 2.5}, random_state=42)),
+        ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
     ]
 )
 
@@ -58,16 +58,17 @@ recall = float(recall_score(y_test, y_pred, zero_division=0))
 f1 = float(f1_score(y_test, y_pred, zero_division=0))
 
 # Per-user ranking metrics: precision@3 and recall@3
-eval_df = test_data[["User_ID", "Vehicle_ID", "Label"]].copy()
-eval_df["pred_label"] = y_pred
-eval_df["pred_prob"] = y_prob
+eval_df = test_data[["User_ID", "Vehicle_ID"]].copy()
+eval_df["y_test"] = y_test.values
+eval_df["y_pred"] = y_pred
+eval_df["y_proba"] = y_prob
 
 p3_list = []
 r3_list = []
 for user_id, group in eval_df.groupby("User_ID"):
-    ranked = group.sort_values("pred_prob", ascending=False).head(3)
-    hits = int(ranked["Label"].sum())
-    total_actual = int(group["Label"].sum())
+    ranked = group.sort_values("y_proba", ascending=False).head(3)
+    hits = int(ranked["y_test"].sum())
+    total_actual = int(group["y_test"].sum())
     p3_list.append(hits / 3.0)
     if total_actual > 0:
         r3_list.append(hits / float(total_actual))
