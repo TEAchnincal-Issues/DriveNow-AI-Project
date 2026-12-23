@@ -42,7 +42,6 @@ else:
     rec = pd.read_csv(rec_path)
 
     # ترتيب زمني حسب الشهر (من الأقدم للأحدث)
-    # kind='mergesort' عشان يحافظ على الترتيب الداخلي للصفوف اللي في نفس الشهر
     rec = rec.sort_values(by="Month", ascending=True, kind="mergesort").reset_index(drop=True)
 
     # التأكد من عدم وجود NaN في الأعمدة الأساسية (حماية إضافية للـ Cold Start)
@@ -51,10 +50,10 @@ else:
     rec["Type_Match"] = rec["Type_Match"].fillna(0)
     rec["Price_Ratio"] = rec["Price_Ratio"].fillna(1.0)
 
-    # تقسيم زمني: أقدم 80% تدريب، أحدث 20% اختبار
-    split_idx = int(len(rec) * 0.8)
-    rec_train = rec.iloc[:split_idx].copy()
-    rec_test = rec.iloc[split_idx:].copy()
+    # تقسيم زمني صارم بدون تداخل في نفس الشهر:
+    # التدريب: شهور 1-9 | الاختبار: شهور 10-12
+    rec_train = rec[rec["Month"] <= 9].copy()
+    rec_test = rec[rec["Month"] >= 10].copy()
 
     rec_train.to_csv("02_prepare/rec_train.csv", index=False)
     rec_test.to_csv("02_prepare/rec_test.csv", index=False)
