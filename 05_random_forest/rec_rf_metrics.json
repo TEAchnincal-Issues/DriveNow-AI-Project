@@ -4,5 +4,5 @@
   "recall": 0.038,
   "f1": 0.067,
   "precision_at_3": 0.245,
-  "recall_at_3": 0.292
+  "recall_at_3": 0.224
 }
