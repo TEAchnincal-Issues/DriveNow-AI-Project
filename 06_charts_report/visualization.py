@@ -275,7 +275,63 @@ def plot_ranking_metrics():
     plt.legend(title="Model")
     save_chart("ranking_metrics_comparison.png")
 
+def plot_price_metrics_comparison():
+    lr_metrics = load_metrics(
+        PRICE_LR_DIR / "price_lr_metrics.json"
+    )
 
+    rf_metrics = load_metrics(
+        RF_DIR / "price_rf_metrics.json"
+    )
+
+    # Compare MAE and RMSE
+    comparison = pd.DataFrame({
+        "Metric": ["MAE", "RMSE"],
+        "Linear Regression": [
+            lr_metrics.get("mae"),
+            lr_metrics.get("rmse")
+        ],
+        "Random Forest": [
+            rf_metrics.get("mae"),
+            rf_metrics.get("rmse")
+        ]
+    })
+
+    comparison.plot(
+        x="Metric",
+        kind="bar",
+        figsize=(8, 5)
+    )
+
+    plt.title("Price Prediction - Error Comparison")
+    plt.ylabel("Error (EGP)")
+    plt.xticks(rotation=0)
+    plt.legend(title="Model")
+
+    save_chart("price_error_comparison.png")
+
+    # Compare R2 Score
+    r2_comparison = pd.DataFrame({
+        "Model": ["Linear Regression", "Random Forest"],
+        "R2 Score": [
+            lr_metrics.get("r2"),
+            rf_metrics.get("r2")
+        ]
+    })
+
+    r2_comparison.plot(
+        x="Model",
+        y="R2 Score",
+        kind="bar",
+        figsize=(7, 5),
+        legend=False
+    )
+
+    plt.title("Price Prediction - R2 Score Comparison")
+    plt.ylabel("R2 Score")
+    plt.xticks(rotation=0)
+
+    save_chart("price_r2_comparison.png")
 # ---------------------------------------------------------
 # 7. RANDOM FOREST FEATURE IMPORTANCE
 # ---------------------------------------------------------
@@ -345,6 +401,7 @@ def main():
 
     plot_classification_metrics()
     plot_ranking_metrics()
+    plot_price_metrics_comparison()
 
     plot_feature_importance(
         RF_DIR / "price_rf_importance.csv",
