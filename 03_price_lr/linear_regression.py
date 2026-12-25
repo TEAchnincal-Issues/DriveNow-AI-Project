@@ -20,7 +20,7 @@ features=["Vehicle_Type","Year","Booking_Count","Month"]
 target="Price_Per_Day"
 # y=b0+b1x1+b2x2+b3x3+b4x4
 
-preprocessor=ColumnTransformer(transformers=[ ("categorical", OneHotEncoder(handle_unknown="ignore"),["Vehicle_Type"])])
+preprocessor=ColumnTransformer(transformers=[ ("categorical", OneHotEncoder(handle_unknown="ignore"),["Vehicle_Type"])], remainder="passthrough")
 
 X_train=train_data[features]
 y_train=train_data[target]
